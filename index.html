@@ -1,380 +1,462 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>KMZ Secure Protocol</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
-    <style>
-        /* --- PALETA PREMIUM --- */
-        :root {
-            --bg-dark: #030303;
-            --surface: rgba(20, 20, 20, 0.85);
-            --primary: #00ff41;
-            --primary-dim: rgba(0, 255, 65, 0.2);
-            --text-light: #f0f0f0;
-            --text-muted: #888888;
-            --border: #2a2a2a;
-            --danger: #ff4d4d;
-        }
-
-        /* RESET BÁSICO */
-        * { box-sizing: border-box; outline: none; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-        
-        body {
-            background: radial-gradient(circle at top, #111111, var(--bg-dark));
-            color: var(--text-light);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            height: 100vh; overflow: hidden;
-            display: flex; flex-direction: column;
-        }
-
-        /* Proteção Visual: Evita seleção apenas na UI, mantendo os inputs livres */
-        .header, .btn, .splash-logo, .splash-sub, .section-title, h2, h3, p, .dev-badge, span {
-            user-select: none; -webkit-user-select: none;
-        }
-
-        textarea, input {
-            user-select: text !important; -webkit-user-select: text !important;
-        }
-
-        /* --- CUSTOM SCROLLBAR --- */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
-        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
-
-        /* --- TOAST NOTIFICATION --- */
-        #toast {
-            position: fixed; bottom: 30px; left: 50%;
-            transform: translate(-50%, 150%);
-            opacity: 0;
-            background: var(--primary); color: #000;
-            padding: 14px 28px; border-radius: 30px;
-            font-weight: bold; font-size: 0.95rem; letter-spacing: 0.5px;
-            box-shadow: 0 5px 20px var(--primary-dim);
-            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s;
-            z-index: 10000; display: flex; align-items: center; gap: 8px;
-            white-space: nowrap;
-        }
-        #toast.show { transform: translate(-50%, 0); opacity: 1; }
-
-        /* --- SPLASH KMZ --- */
-        #splash {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: #000; z-index: 9999;
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
-            transition: opacity 0.6s ease;
-        }
-        .splash-logo { font-size: 3.5rem; font-weight: 900; letter-spacing: 6px; color: var(--primary); text-shadow: 0 0 20px var(--primary-dim); }
-        .splash-sub { color: var(--text-muted); letter-spacing: 3px; font-size: 0.8rem; margin-top: 5px; }
-        
-        /* --- TELAS GERAIS --- */
-        .screen { display: none; flex-direction: column; height: 100%; width: 100%; animation: fadeIn 0.4s ease; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
-        /* --- LOGIN SCREEN --- */
-        #login-screen { justify-content: center; align-items: center; padding: 20px; }
-        .login-box {
-            background: var(--surface); backdrop-filter: blur(10px);
-            padding: 40px 30px; border-radius: 20px; border: 1px solid var(--border);
-            width: 100%; max-width: 340px; text-align: center;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-        }
-        .input-group { margin-bottom: 20px; position: relative; }
-        .input-group input {
-            width: 100%; padding: 16px; background: rgba(0,0,0,0.5);
-            border: 1px solid var(--border); color: #fff; border-radius: 12px;
-            font-size: 16px; transition: 0.3s; text-align: center;
-        }
-        .input-group input:focus { border-color: var(--primary); box-shadow: 0 0 10px var(--primary-dim); }
-        .btn-login {
-            width: 100%; background: var(--primary); color: #000; padding: 16px;
-            border: none; border-radius: 12px; font-size: 1rem; font-weight: bold;
-            cursor: pointer; transition: 0.2s; letter-spacing: 1px;
-        }
-        .btn-login:active { transform: scale(0.97); }
-
-        /* --- APP MAIN SCREEN --- */
-        #app-screen { padding: 20px; display: none; flex-direction: column; gap: 15px; }
-        
-        .header {
-            display: flex; justify-content: space-between; align-items: center;
-            padding-bottom: 15px; border-bottom: 1px solid var(--border);
-        }
-        .brand { font-weight: 800; font-size: 1.3rem; letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
-        .brand span { color: var(--primary); }
-        
-        .text-section { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-        .section-title { font-size: 0.75rem; color: var(--text-muted); font-weight: bold; letter-spacing: 1px; padding-left: 5px; }
-        
-        textarea {
-            flex: 1; width: 100%; background: var(--surface); border: 1px solid var(--border);
-            color: var(--text-light); padding: 15px; border-radius: 12px; resize: none;
-            font-family: 'Courier New', monospace; font-size: 15px; line-height: 1.5;
-            transition: 0.3s; box-shadow: inset 0 2px 10px rgba(0,0,0,0.3);
-        }
-        textarea:focus { border-color: var(--primary); background: #111; }
-        #cipherText { color: var(--primary); font-weight: bold; }
-
-        .controls { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; }
-        
-        .btn {
-            padding: 14px; border: none; border-radius: 12px; font-weight: bold; cursor: pointer;
-            display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
-        }
-        .btn:active { transform: scale(0.95); }
-        
-        .btn-action { background: var(--primary); color: #000; }
-        .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
-        .btn-icon { background: var(--surface); border: 1px solid var(--border); color: var(--text-light); width: 52px; }
-        .btn-icon:hover { border-color: var(--text-muted); }
-
-        .divider { height: 1px; background: var(--border); margin: 5px 0; }
-
-        /* --- MODAL DE CONFIGURAÇÕES --- */
-        #modal {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
-            z-index: 5000; display: none; justify-content: center; align-items: center;
-        }
-        .modal-box {
-            background: #111; padding: 40px 30px; border-radius: 20px; border: 1px solid var(--border);
-            text-align: center; width: 90%; max-width: 400px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.9);
-        }
-        .modal-box h3 { color: var(--primary); margin-bottom: 5px; letter-spacing: 2px; font-size: 1.5rem; }
-        .modal-box p { color: var(--text-muted); font-size: 1rem; margin-bottom: 25px; line-height: 1.5; }
-        .dev-badge {
-            background: #1a1a1a; padding: 15px; border-radius: 12px; font-size: 0.95rem; 
-            margin-bottom: 25px; border: 1px solid #333;
-        }
-        .dev-badge strong { color: #fff; font-size: 1.1rem; }
-        .btn-modal { padding: 16px; font-size: 1rem; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>KMZ Secure Protocol</title>
+  <style>
+    :root{
+      --bg:#030303; --panel:rgba(18,18,18,.92); --panel2:#101010;
+      --primary:#00ff41; --primary-dim:rgba(0,255,65,.16);
+      --text:#f2f2f2; --muted:#9a9a9a; --border:#2a2a2a; --danger:#ff5c5c;
+      --radius:16px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html{min-height:100%;background:var(--bg)}
+    body{
+      min-height:100dvh;color:var(--text);
+      font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+      background:
+        radial-gradient(circle at 50% -10%,rgba(0,255,65,.13),transparent 42%),
+        linear-gradient(rgba(0,255,65,.025) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(0,255,65,.025) 1px,transparent 1px),
+        var(--bg);
+      background-size:auto,34px 34px,34px 34px,auto;
+      padding:18px 14px 28px;
+    }
+    button,input,textarea{font:inherit}
+    button{cursor:pointer}
+    button:disabled{cursor:wait;opacity:.55}
+    .app{width:min(760px,100%);margin:0 auto;display:flex;flex-direction:column;gap:14px}
+    .header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 2px 14px;border-bottom:1px solid var(--border)}
+    .brand{display:flex;align-items:center;gap:11px;min-width:0}
+    .mark{width:44px;height:44px;flex:0 0 auto;display:grid;place-items:center;border:1px solid rgba(0,255,65,.55);border-radius:12px;color:var(--primary);background:rgba(0,255,65,.07);box-shadow:0 0 24px var(--primary-dim);font-weight:900}
+    .brand h1{font-size:1.28rem;letter-spacing:.08em;white-space:nowrap}
+    .brand h1 span{color:var(--primary)}
+    .brand p{color:var(--muted);font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;margin-top:2px}
+    .badge{flex:0 0 auto;border:1px solid rgba(0,255,65,.45);color:var(--primary);background:rgba(0,255,65,.07);border-radius:999px;padding:7px 10px;font-size:.72rem;font-weight:800;letter-spacing:.06em}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:0 18px 45px rgba(0,0,0,.35)}
+    .label{display:flex;justify-content:space-between;gap:10px;align-items:baseline;color:var(--muted);font-size:.74rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;margin-bottom:9px}
+    .label output{letter-spacing:0;text-transform:none;font-weight:600}
+    .key-row{display:grid;grid-template-columns:1fr auto auto;gap:9px}
+    input,textarea{
+      width:100%;border:1px solid var(--border);border-radius:12px;background:rgba(0,0,0,.55);
+      color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s;
+    }
+    input{padding:14px;font-size:16px}
+    textarea{min-height:132px;resize:vertical;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px;line-height:1.5}
+    #cipherText{color:var(--primary);font-weight:700;word-break:break-all}
+    input:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-dim)}
+    .hint{color:var(--muted);font-size:.86rem;line-height:1.45;margin-top:10px}
+    .hint strong{color:var(--text)}
+    .controls{display:grid;grid-template-columns:1fr auto auto;gap:9px;margin-top:10px}
+    .btn{min-height:48px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:12px 14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+    .btn:active{transform:scale(.98)}
+    .btn-primary{background:var(--primary);border-color:var(--primary);color:#001b07}
+    .btn-outline{background:transparent;border-color:var(--primary);color:var(--primary)}
+    .btn-icon{width:52px;padding-inline:0;font-size:1.05rem}
+    .btn-small{min-height:48px;padding-inline:12px}
+    .status{display:none;border:1px solid rgba(0,255,65,.4);background:rgba(0,255,65,.07);color:#caffd6;border-radius:12px;padding:12px 14px;line-height:1.45;font-size:.92rem}
+    .status.show{display:block}
+    .status.error{border-color:rgba(255,92,92,.55);background:rgba(255,92,92,.08);color:#ffd7d7}
+    .footer{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#6f6f6f;font-size:.78rem;padding:2px}
+    .link-btn{background:none;border:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:8px 2px}
+    #splash{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:opacity .45s ease}
+    #splash.hide{opacity:0;pointer-events:none}
+    .splash-logo{color:var(--primary);font-size:3.4rem;font-weight:950;letter-spacing:.18em;text-shadow:0 0 28px var(--primary-dim)}
+    .splash-sub{color:var(--muted);font-size:.78rem;letter-spacing:.34em}
+    #toast{position:fixed;left:50%;bottom:24px;z-index:30;transform:translate(-50%,160%);max-width:calc(100vw - 28px);background:var(--primary);color:#001b07;border-radius:999px;padding:13px 18px;font-weight:850;box-shadow:0 12px 35px rgba(0,0,0,.45);transition:transform .35s ease;text-align:center}
+    #toast.show{transform:translate(-50%,0)}
+    @media (max-width:560px){
+      body{padding:12px 10px 22px}
+      .brand h1{font-size:1.08rem}
+      .badge{display:none}
+      .panel{padding:13px}
+      .key-row{grid-template-columns:1fr auto}
+      .key-row .generate{grid-column:1/-1}
+      textarea{min-height:118px}
+      .controls{grid-template-columns:1fr auto auto}
+      .btn{padding-inline:10px}
+    }
+  </style>
 </head>
 <body>
+  <div id="splash" aria-hidden="true">
+    <div class="splash-logo">KMZ</div>
+    <div class="splash-sub">SECURE SYSTEM</div>
+  </div>
 
-    <div id="toast"><span class="material-symbols-outlined" style="font-size: 20px;">info</span> <span id="toast-msg">Mensagem</span></div>
-
-    <div id="splash">
-        <div class="splash-logo">KMZ</div>
-        <div class="splash-sub">SECURE SYSTEM</div>
-    </div>
-
-    <div id="login-screen" class="screen">
-        <div class="login-box">
-            <span class="material-symbols-outlined" style="font-size: 45px; color: var(--primary); margin-bottom: 15px;">admin_panel_settings</span>
-            <h2 style="margin-bottom: 25px; font-size: 1.3rem; letter-spacing: 2px;">AUTENTICAÇÃO</h2>
-            
-            <div class="input-group">
-                <input type="text" id="user" placeholder="Usuário" autocomplete="off">
-            </div>
-            <div class="input-group">
-                <input type="password" id="pass" placeholder="Senha" autocomplete="off" onkeypress="handleEnter(event)">
-            </div>
-            
-            <button class="btn-login" onclick="login()">ACESSAR SISTEMA</button>
-            <p id="error-msg" style="color: var(--danger); font-size: 0.85rem; margin-top: 15px; display: none; font-weight: bold;">Credenciais Incorretas</p>
+  <main class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">⬡</div>
+        <div>
+          <h1>KMZ <span>SECURE</span></h1>
+          <p>Protocol v7 · offline</p>
         </div>
-        <div style="margin-top: 30px; font-size: 0.75rem; color: #555; letter-spacing: 1px;">© 2026 KMZ INTERPRISE</div>
-    </div>
+      </div>
+      <div class="badge">AES-256-GCM</div>
+    </header>
 
-    <div id="app-screen" class="screen">
-        <div class="header">
-            <div class="brand"><span class="material-symbols-outlined">shield</span> KMZ <span>SECURE</span></div>
-            <button class="btn btn-icon" onclick="toggleModal()" style="border-radius: 50%; width: 45px; height: 45px;">
-                <span class="material-symbols-outlined">settings</span>
-            </button>
-        </div>
+    <section class="panel" aria-labelledby="key-label">
+      <label class="label" id="key-label" for="keyInput">
+        <span>Chave da conversa</span>
+        <output id="keyHint">não fica salva</output>
+      </label>
+      <div class="key-row">
+        <input id="keyInput" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Senha combinada com a outra pessoa">
+        <button class="btn btn-small" id="toggleKey" type="button" aria-label="Mostrar ou ocultar a chave">◉</button>
+        <button class="btn btn-small generate" id="generateKey" type="button">Gerar chave</button>
+      </div>
+      <p class="hint">Quem recebe precisa da <strong>mesma chave</strong>. Combine por um canal separado e não envie a chave junto com a mensagem bloqueada.</p>
+    </section>
 
-        <div class="text-section">
-            <div class="section-title">MENSAGEM ORIGINAL</div>
-            <textarea id="plainText" placeholder="Escreva ou cole o texto legível aqui..."></textarea>
-            
-            <div class="controls">
-                <button class="btn btn-action" onclick="encriptar()">
-                    <span class="material-symbols-outlined">lock</span> BLOQUEAR
-                </button>
-                <button class="btn btn-icon" onclick="compartilhar('plainText')">
-                    <span class="material-symbols-outlined">share</span>
-                </button>
-                <button class="btn btn-icon" onclick="copiar('plainText')">
-                    <span class="material-symbols-outlined">content_copy</span>
-                </button>
-            </div>
-        </div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
 
-        <div class="divider"></div>
+    <section class="panel" aria-labelledby="plain-label">
+      <label class="label" id="plain-label" for="plainText">
+        <span>Mensagem original</span>
+        <output id="plainCount">0 caracteres</output>
+      </label>
+      <textarea id="plainText" placeholder="Escreva ou cole o texto legível aqui..."></textarea>
+      <div class="controls">
+        <button class="btn btn-primary" id="encryptBtn" type="button">⬢ Bloquear</button>
+        <button class="btn btn-icon" type="button" data-share="plainText" aria-label="Compartilhar mensagem original">↗</button>
+        <button class="btn btn-icon" type="button" data-copy="plainText" aria-label="Copiar mensagem original">⧉</button>
+      </div>
+    </section>
 
-        <div class="text-section">
-            <div class="section-title">CÓDIGO CRIPTOGRAFADO</div>
-            <textarea id="cipherText" placeholder="Cole o código recebido ou veja o resultado aqui..."></textarea>
-            
-            <div class="controls">
-                <button class="btn btn-outline" onclick="decriptar()">
-                    <span class="material-symbols-outlined">lock_open</span> LIBERAR
-                </button>
-                <button class="btn btn-icon" onclick="compartilhar('cipherText')">
-                    <span class="material-symbols-outlined">share</span>
-                </button>
-                <button class="btn btn-icon" onclick="copiar('cipherText')">
-                    <span class="material-symbols-outlined">content_copy</span>
-                </button>
-            </div>
-        </div>
-    </div>
+    <section class="panel" aria-labelledby="cipher-label">
+      <label class="label" id="cipher-label" for="cipherText">
+        <span>Código bloqueado</span>
+        <output id="cipherCount">0 caracteres</output>
+      </label>
+      <textarea id="cipherText" placeholder="Cole um código KMZ2: recebido ou veja o resultado aqui..." autocapitalize="none" spellcheck="false"></textarea>
+      <div class="controls">
+        <button class="btn btn-outline" id="decryptBtn" type="button">⬡ Liberar</button>
+        <button class="btn btn-icon" type="button" data-share="cipherText" aria-label="Compartilhar código bloqueado">↗</button>
+        <button class="btn btn-icon" type="button" data-copy="cipherText" aria-label="Copiar código bloqueado">⧉</button>
+      </div>
+      <p class="hint">Códigos antigos, sem <strong>KMZ2:</strong>, ainda abrem no modo legado — mas eles não tinham senha nem proteção real.</p>
+    </section>
 
-    <div id="modal">
-        <div class="modal-box">
-            <h3>KMZ SYSTEM</h3>
-            <p>Protocolo de Criptografia v6.2</p>
-            
-            <div class="dev-badge">
-                Desenvolvido por<br><strong>Kauã Mazur dos Reis</strong><br>
-                <span style="font-size: 0.85rem; color: #888; display: block; margin-top: 5px;">kmzsuportt1@gmail.com</span>
-            </div>
-            
-            <button class="btn btn-modal" onclick="logout()" style="background: var(--danger); color: #fff; width: 100%; margin-bottom: 12px;">
-                <span class="material-symbols-outlined">logout</span> ENCERRAR SESSÃO
-            </button>
-            <button class="btn btn-outline btn-modal" onclick="toggleModal()" style="width: 100%; border-color: var(--border); color: var(--text-light);">
-                VOLTAR
-            </button>
-        </div>
-    </div>
+    <footer class="footer">
+      <span>© 2026 KMZ · Kauã Mazur dos Reis</span>
+      <button class="link-btn" id="clearAll" type="button">Limpar tudo</button>
+    </footer>
+  </main>
 
-    <script type="text/javascript" src="cordova.js"></script>
-    
-    <script>
-        const CRED = { u: "Admin", p: "028929" };
-        const KEY = "kmz_auth_v6";
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="cordova.js"></script>
+  <script>
+    'use strict';
 
-        window.onload = () => {
-            setTimeout(() => {
-                document.getElementById('splash').style.opacity = 0;
-                setTimeout(() => {
-                    document.getElementById('splash').style.display = 'none';
-                    if(localStorage.getItem(KEY) === "true") {
-                        document.getElementById('app-screen').style.display = 'flex';
-                    } else {
-                        document.getElementById('login-screen').style.display = 'flex';
-                    }
-                }, 500);
-            }, 1000);
-        };
+    const KMZ_PREFIX = 'KMZ2:';
+    const KMZ_VERSION = 2;
+    const PBKDF2_ITERATIONS = 600000;
+    const MIN_ITERATIONS = 100000;
+    const MAX_ITERATIONS = 2000000;
+    const SALT_BYTES = 16;
+    const IV_BYTES = 12;
+    const HEADER_BYTES = 1 + 4 + SALT_BYTES + IV_BYTES;
+    const AAD = new TextEncoder().encode('KMZ Secure Protocol v2');
 
-        function handleEnter(e) { if(e.key === 'Enter') login(); }
+    // A pele visual original: Base64 representado com símbolos KMZ.
+    // Na v2, os símbolos só transportam os bytes já criptografados.
+    const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
+    const SYMBOL_ALPHABET = '∆ΩθμπΣΦΨωζξλβγα¬®©™£¢§¶¥€!@#$abcdefghijklmnopqrstuvwxyz123456789%&*';
 
-        function login() {
-            const u = document.getElementById('user').value;
-            const p = document.getElementById('pass').value;
-            if(u === CRED.u && p === CRED.p) {
-                localStorage.setItem(KEY, "true");
-                document.getElementById('login-screen').style.display = 'none';
-                document.getElementById('app-screen').style.display = 'flex';
-                showToast("Acesso Liberado", "check_circle");
-            } else {
-                const err = document.getElementById('error-msg');
-                err.style.display = 'block';
-                const box = document.querySelector('.login-box');
-                box.style.transform = "translateX(8px)";
-                setTimeout(() => box.style.transform = "translateX(-8px)", 100);
-                setTimeout(() => box.style.transform = "translateX(0)", 200);
-            }
+    function getCrypto() {
+      const cryptoObject = globalThis.crypto;
+      if (!cryptoObject || !cryptoObject.subtle || !cryptoObject.getRandomValues) {
+        throw new Error('Este aparelho/navegador não liberou a criptografia segura (WebCrypto).');
+      }
+      return cryptoObject;
+    }
+
+    function bytesToBase64(bytes) {
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    function base64ToBytes(base64) {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes;
+    }
+
+    function symbolEncodeBytes(bytes) {
+      const base64 = bytesToBase64(bytes);
+      let result = '';
+      for (const char of base64) result += SYMBOL_ALPHABET[BASE64_ALPHABET.indexOf(char)];
+      return result;
+    }
+
+    function symbolDecodeToBytes(text) {
+      let base64 = '';
+      for (const char of text.trim()) {
+        const index = SYMBOL_ALPHABET.indexOf(char);
+        if (index < 0 || index >= BASE64_ALPHABET.length) {
+          throw new Error('O código contém um símbolo inválido.');
         }
+        base64 += BASE64_ALPHABET[index];
+      }
+      if (!base64 || base64.length % 4 !== 0) throw new Error('O código está incompleto.');
+      return base64ToBytes(base64);
+    }
 
-        function logout() { localStorage.removeItem(KEY); location.reload(); }
+    async function deriveKey(password, salt, iterations) {
+      const cryptoObject = getCrypto();
+      const material = await cryptoObject.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(password),
+        'PBKDF2',
+        false,
+        ['deriveKey']
+      );
+      return cryptoObject.subtle.deriveKey(
+        { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
+        material,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
 
-        function toggleModal() {
-            const m = document.getElementById('modal');
-            m.style.display = (m.style.display === 'flex') ? 'none' : 'flex';
+    async function encryptText(plainText, password) {
+      if (!plainText) throw new Error('Digite uma mensagem primeiro.');
+      if (!password) throw new Error('Digite a chave da conversa.');
+      const cryptoObject = getCrypto();
+      const salt = cryptoObject.getRandomValues(new Uint8Array(SALT_BYTES));
+      const iv = cryptoObject.getRandomValues(new Uint8Array(IV_BYTES));
+      const key = await deriveKey(password, salt, PBKDF2_ITERATIONS);
+      const encrypted = new Uint8Array(await cryptoObject.subtle.encrypt(
+        { name: 'AES-GCM', iv, additionalData: AAD, tagLength: 128 },
+        key,
+        new TextEncoder().encode(plainText)
+      ));
+
+      const packet = new Uint8Array(HEADER_BYTES + encrypted.length);
+      const view = new DataView(packet.buffer);
+      packet[0] = KMZ_VERSION;
+      view.setUint32(1, PBKDF2_ITERATIONS, false);
+      packet.set(salt, 5);
+      packet.set(iv, 5 + SALT_BYTES);
+      packet.set(encrypted, HEADER_BYTES);
+      return KMZ_PREFIX + symbolEncodeBytes(packet);
+    }
+
+    async function decryptText(cipherText, password) {
+      const clean = cipherText.trim();
+      if (!clean.startsWith(KMZ_PREFIX)) return { text: legacyDecode(clean), legacy: true };
+      if (!password) throw new Error('Digite a chave da conversa para liberar.');
+
+      const packet = symbolDecodeToBytes(clean.slice(KMZ_PREFIX.length));
+      if (packet.length <= HEADER_BYTES + 16) throw new Error('O código está incompleto.');
+      if (packet[0] !== KMZ_VERSION) throw new Error('Versão do código não suportada.');
+
+      const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+      const iterations = view.getUint32(1, false);
+      if (iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
+        throw new Error('Parâmetros do código inválidos.');
+      }
+      const salt = packet.slice(5, 5 + SALT_BYTES);
+      const iv = packet.slice(5 + SALT_BYTES, HEADER_BYTES);
+      const encrypted = packet.slice(HEADER_BYTES);
+      const key = await deriveKey(password, salt, iterations);
+
+      try {
+        const decrypted = await getCrypto().subtle.decrypt(
+          { name: 'AES-GCM', iv, additionalData: AAD, tagLength: 128 },
+          key,
+          encrypted
+        );
+        return { text: new TextDecoder().decode(decrypted), legacy: false };
+      } catch (_) {
+        throw new Error('Não liberou: chave errada ou código alterado/corrompido.');
+      }
+    }
+
+    function legacyDecode(cipherText) {
+      const bytes = symbolDecodeToBytes(cipherText);
+      return new TextDecoder().decode(bytes);
+    }
+
+    function generatePassphrase() {
+      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+      const random = getCrypto().getRandomValues(new Uint8Array(24));
+      let result = '';
+      for (let i = 0; i < random.length; i++) {
+        if (i > 0 && i % 6 === 0) result += '-';
+        result += alphabet[random[i] % alphabet.length];
+      }
+      return result;
+    }
+
+    if (typeof document !== 'undefined') {
+      const $ = (id) => document.getElementById(id);
+      const keyInput = $('keyInput');
+      const plainText = $('plainText');
+      const cipherText = $('cipherText');
+      const status = $('status');
+      let toastTimer;
+
+      function showToast(message) {
+        const toast = $('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+      }
+
+      function showStatus(message, isError) {
+        status.textContent = message;
+        status.className = 'status show' + (isError ? ' error' : '');
+      }
+
+      function clearStatus() {
+        status.textContent = '';
+        status.className = 'status';
+      }
+
+      function updateCounts() {
+        $('plainCount').textContent = plainText.value.length + ' caracteres';
+        $('cipherCount').textContent = cipherText.value.length + ' caracteres';
+        const length = keyInput.value.length;
+        $('keyHint').textContent = length === 0 ? 'não fica salva'
+          : length < 8 ? 'chave curta'
+          : length < 14 ? 'chave ok'
+          : 'chave forte';
+      }
+
+      async function runBusy(button, label, action) {
+        const original = button.textContent;
+        button.disabled = true;
+        button.textContent = label;
+        clearStatus();
+        try {
+          await action();
+        } catch (error) {
+          showStatus(error && error.message ? error.message : 'Algo deu errado.', true);
+        } finally {
+          button.disabled = false;
+          button.textContent = original;
+          updateCounts();
         }
+      }
 
-        // MOTOR DE CRIPTOGRAFIA (NOVO E MAIS SEGURO PARA ACENTOS)
-        const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
-        const B = "∆ΩθμπΣΦΨωζξλβγα¬®©™£¢§¶¥€!@#$abcdefghijklmnopqrstuvwxyz123456789%&*"; 
-
-        // Funções seguras de conversão UTF-8 <-> Base64
-        function encodeUTF8toB64(str) {
-            return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, (m, p1) => String.fromCharCode('0x' + p1)));
+      async function copyText(text) {
+        if (!text) throw new Error('Não há nada para copiar.');
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
         }
+        const helper = document.createElement('textarea');
+        helper.value = text;
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        const copied = document.execCommand('copy');
+        helper.remove();
+        if (!copied) throw new Error('Não consegui copiar automaticamente.');
+      }
 
-        function decodeB64toUTF8(str) {
-            return decodeURIComponent(atob(str).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+      async function shareText(text) {
+        if (!text) throw new Error('Não há nada para compartilhar.');
+        if (window.plugins && window.plugins.socialsharing) {
+          window.plugins.socialsharing.share(text, 'KMZ Secure Message', null, null);
+        } else if (navigator.share) {
+          await navigator.share({ text });
+        } else {
+          await copyText(text);
+          showToast('Copiado para você colar onde quiser.');
         }
+      }
 
-        function encriptar() {
-            let txt = document.getElementById('plainText').value;
-            if(!txt) return showToast("Digite algo primeiro!", "warning");
-            try {
-                let b64 = encodeUTF8toB64(txt); // Usa o novo motor
-                let res = "";
-                for(let c of b64) res += (A.indexOf(c) > -1) ? B[A.indexOf(c)] : c;
-                document.getElementById('cipherText').value = res;
-                document.getElementById('plainText').value = "";
-                showToast("Texto Bloqueado!", "lock");
-            } catch(e) { showToast("Erro no processamento.", "error"); }
+      $('encryptBtn').addEventListener('click', (event) => runBusy(event.currentTarget, 'Bloqueando…', async () => {
+        cipherText.value = await encryptText(plainText.value, keyInput.value);
+        plainText.value = '';
+        showStatus('Mensagem bloqueada com AES-256-GCM. A mesma frase gera um código diferente a cada vez.', false);
+        showToast('Texto bloqueado.');
+      }));
+
+      $('decryptBtn').addEventListener('click', (event) => runBusy(event.currentTarget, 'Liberando…', async () => {
+        const result = await decryptText(cipherText.value, keyInput.value);
+        plainText.value = result.text;
+        cipherText.value = '';
+        showStatus(result.legacy
+          ? 'Código antigo liberado no modo legado. Ele não tinha senha nem proteção real.'
+          : 'Mensagem liberada e autenticada. Se um símbolo tivesse sido alterado, ela não abriria.', false);
+        showToast('Texto liberado.');
+      }));
+
+      $('toggleKey').addEventListener('click', () => {
+        keyInput.type = keyInput.type === 'password' ? 'text' : 'password';
+        keyInput.focus();
+      });
+
+      $('generateKey').addEventListener('click', () => {
+        try {
+          keyInput.value = generatePassphrase();
+          keyInput.type = 'text';
+          updateCounts();
+          showStatus('Chave gerada. Guarde e combine essa chave com a outra pessoa por um canal separado.', false);
+        } catch (error) {
+          showStatus(error.message, true);
         }
+      });
 
-        function decriptar() {
-            let txt = document.getElementById('cipherText').value;
-            if(!txt) return showToast("Cole o código primeiro!", "warning");
-            try {
-                let b64 = "";
-                for(let c of txt) b64 += (B.indexOf(c) > -1) ? A[B.indexOf(c)] : c;
-                let res = decodeB64toUTF8(b64); // Usa o novo motor
-                document.getElementById('plainText').value = res;
-                document.getElementById('cipherText').value = "";
-                showToast("Texto Liberado!", "lock_open");
-            } catch(e) { showToast("Código inválido ou corrompido.", "error"); }
+      document.querySelectorAll('[data-copy]').forEach((button) => {
+        button.addEventListener('click', async () => {
+          try {
+            await copyText($(button.dataset.copy).value);
+            showToast('Copiado.');
+          } catch (error) {
+            showStatus(error.message, true);
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-share]').forEach((button) => {
+        button.addEventListener('click', async () => {
+          try {
+            await shareText($(button.dataset.share).value);
+          } catch (error) {
+            if (error && error.name !== 'AbortError') showStatus(error.message || 'Não consegui compartilhar.', true);
+          }
+        });
+      });
+
+      $('clearAll').addEventListener('click', () => {
+        keyInput.value = '';
+        plainText.value = '';
+        cipherText.value = '';
+        clearStatus();
+        updateCounts();
+        showToast('Tudo limpo.');
+      });
+
+      [keyInput, plainText, cipherText].forEach((field) => field.addEventListener('input', updateCounts));
+      updateCounts();
+
+      window.addEventListener('load', () => {
+        setTimeout(() => $('splash').classList.add('hide'), 650);
+        if (!window.crypto || !window.crypto.subtle) {
+          showStatus('Aviso: este WebView não liberou WebCrypto. O modo legado abre, mas bloquear/liberar KMZ2 pode falhar neste aparelho.', true);
         }
+      });
+    }
 
-        // FUNÇÕES COMPARTILHAR / COPIAR
-        function compartilhar(id) {
-            let texto = document.getElementById(id).value;
-            if (!texto) return showToast("A caixa está vazia.", "warning");
-
-            if (window.plugins && window.plugins.socialsharing) {
-                window.plugins.socialsharing.share(texto, 'KMZ Secure Message', null, null);
-            } else if (navigator.share) {
-                navigator.share({ text: texto }).catch(console.error);
-            } else {
-                copiar(id);
-            }
-        }
-
-        function copiar(id) {
-            let el = document.getElementById(id);
-            if (!el.value) return showToast("Nada para copiar.", "warning");
-            
-            el.select();
-            el.setSelectionRange(0, 99999);
-            try {
-                let successful = document.execCommand('copy');
-                if(successful) showToast("Copiado!", "content_copy");
-            } catch (err) {
-                if(navigator.clipboard) {
-                    navigator.clipboard.writeText(el.value).then(() => showToast("Copiado!", "content_copy"));
-                }
-            }
-        }
-
-        // SISTEMA DE TOAST
-        let toastTimeout;
-        function showToast(msg, iconName = "info") {
-            const toast = document.getElementById("toast");
-            toast.innerHTML = `<span class="material-symbols-outlined" style="font-size: 20px;">${iconName}</span> <span>${msg}</span>`;
-            
-            toast.classList.remove("show");
-            void toast.offsetWidth; // Reflow
-            toast.classList.add("show");
-            
-            clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                toast.classList.remove("show");
-            }, 2500);
-        }
-    </script>
+    if (typeof module !== 'undefined' && module.exports) {
+      module.exports = { encryptText, decryptText, legacyDecode, generatePassphrase, KMZ_PREFIX };
+    }
+  </script>
 </body>
 </html>
