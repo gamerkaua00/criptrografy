@@ -1,0 +1,113 @@
+name: Build KMZ Secure
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publicar release teste assinada'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: kmz-secure-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      assinado: ${{ steps.apk.outputs.assinado }}
+      versionName: ${{ steps.versao.outputs.versionName }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Testes KMZ Secure
+        run: node tests/secure.test.mjs
+      - name: Versão crescente
+        id: versao
+        run: |
+          CODE=$((20000 + GITHUB_RUN_NUMBER))
+          NAME="2.1.0+$GITHUB_RUN_NUMBER"
+          echo "versionCode=$CODE" >> "$GITHUB_OUTPUT"
+          echo "versionName=$NAME" >> "$GITHUB_OUTPUT"
+      - name: Build Cordova Android
+        id: apk
+        env:
+          KMZ_KEYSTORE_BASE64: ${{ secrets.KMZ_KEYSTORE_BASE64 }}
+          KMZ_KEYSTORE_PASSWORD: ${{ secrets.KMZ_KEYSTORE_PASSWORD }}
+          KMZ_KEY_ALIAS: ${{ secrets.KMZ_KEY_ALIAS }}
+          KMZ_KEY_PASSWORD: ${{ secrets.KMZ_KEY_PASSWORD }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+          VERSION_CODE: ${{ steps.versao.outputs.versionCode }}
+          VERSION_NAME: ${{ steps.versao.outputs.versionName }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install -g cordova@13.0.0
+          cordova create app com.kmz.secure "KMZ Secure"
+          cd app
+          cordova platform add android@15.1.0
+          cordova plugin add cordova-plugin-splashscreen
+          cordova plugin add cordova-plugin-x-socialsharing
+          sed -i "s/version=\"1.0.0\"/version=\"$VERSION_NAME\" android-versionCode=\"$VERSION_CODE\"/" config.xml
+          sed -i '/<\/widget>/i \    <preference name="AndroidWindowSplashScreenBackground" value="#000000" />' config.xml
+          sed -i '/<\/widget>/i \    <preference name="FadeSplashScreenDuration" value="0" />' config.xml
+          sed -i '/<\/widget>/i \    <preference name="SplashScreenDelay" value="0" />' config.xml
+          rm -rf www/*
+          cp ../index.html www/index.html
+          mkdir -p ../dist
+          if [ "$MANUAL" = "true" ]; then
+            if [ -z "$KMZ_KEYSTORE_BASE64" ] || [ -z "$KMZ_KEYSTORE_PASSWORD" ] || [ -z "$KMZ_KEY_ALIAS" ] || [ -z "$KMZ_KEY_PASSWORD" ]; then
+              echo "::error::Secrets KMZ ausentes neste repositório: APK assinado não foi gerado."
+              exit 1
+            fi
+            echo "$KMZ_KEYSTORE_BASE64" | base64 -d > /tmp/kmz-release.p12
+            cat > build.json <<JSON
+          {"android":{"release":{"keystore":"/tmp/kmz-release.p12","storePassword":"$KMZ_KEYSTORE_PASSWORD","alias":"$KMZ_KEY_ALIAS","password":"$KMZ_KEY_PASSWORD","keystoreType":"pkcs12","packageType":"apk"}}}
+          JSON
+            cordova build android --release --buildConfig=build.json -- --packageType=apk
+            APK=$(ls platforms/android/app/build/outputs/apk/release/*.apk | head -1)
+            echo "assinado=true" >> "$GITHUB_OUTPUT"
+          else
+            cordova build android --debug -- --packageType=apk
+            APK=$(ls platforms/android/app/build/outputs/apk/debug/*.apk | head -1)
+            echo "assinado=false" >> "$GITHUB_OUTPUT"
+          fi
+          cp "$APK" ../dist/KMZ-Secure-android.apk
+          sha256sum ../dist/KMZ-Secure-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KMZ-Secure-android
+          path: dist/KMZ-Secure-android.apk
+          if-no-files-found: error
+          retention-days: 30
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release && needs.build-android.outputs.assinado == 'true'
+    needs: build-android
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: KMZ-Secure-android
+          path: dist
+      - name: Publicar release teste
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ needs.build-android.outputs.versionName }}
+        run: |
+          cd dist
+          sha256sum KMZ-Secure-android.apk > SHA256SUMS.txt
+          TAG="v2.1.0-testes.$(date -u +%Y%m%d%H%M)"
+          printf 'KMZ Secure %s (testes)\n\nAPK Android assinado com a chave KMZ. Sem conta, sem servidor; senha perdida não tem recuperação.\n\nSHA256:\n' "$VERSION_NAME" > notes.md
+          cat SHA256SUMS.txt >> notes.md
+          gh release create "$TAG" KMZ-Secure-android.apk SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "KMZ Secure $VERSION_NAME (testes)" --notes-file notes.md --latest
