@@ -176,7 +176,7 @@ jobs:
           echo "APK sem splash Cordova OK"
           cp "$APK" ../dist/KMZ-Secure-android.apk
           sha256sum ../dist/KMZ-Secure-android.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: KMZ-Secure-android
           path: dist/KMZ-Secure-android.apk
