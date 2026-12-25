@@ -20,7 +20,17 @@ assert.match(html, /Sem conta e sem servidor/);
 assert.match(html, /whatsappCipher/);
 assert.doesNotMatch(html, /https?:\/\/(?!wa\.me)/);
 // Regra KMZ: nenhum splash (nem Cordova, nem próprio) e editor do diário em tela cheia.
+// cordova-android embute Theme.App.SplashScreen/ic_cdv_splashscreen mesmo sem plugin:
+// workflow precisa prepare + patch (tema direto, drawable removido) + compile.
 assert.doesNotMatch(html, /splash/i);
+const workflow = fs.readFileSync(new URL('../.github/workflows/build.yml', import.meta.url), 'utf8');
+assert.doesNotMatch(workflow, /plugin add cordova-plugin-splashscreen/);
+assert.doesNotMatch(workflow, /cordova build android/);
+assert.match(workflow, /cordova prepare android/);
+assert.match(workflow, /Theme\.Cordova\.App\.DayNight/);
+assert.match(workflow, /showInitialSplashScreen\(\) \{ return false; \}/);
+assert.match(workflow, /windowDisablePreview/);
+assert.match(workflow, /APK sem splash Cordova OK/);
 assert.match(html, /id="diaryEditor"/);
 assert.match(html, /Salvar cifrado e fechar/);
 assert.match(html, /lockDiaryAfterEditor/);
