@@ -57,6 +57,18 @@
     .btn-outline{background:transparent;border-color:var(--primary);color:var(--primary)}
     .btn-icon{width:52px;padding-inline:0;font-size:1.05rem}
     .btn-small{min-height:48px;padding-inline:12px}
+    .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px;background:rgba(18,18,18,.92);border:1px solid var(--border);border-radius:14px}
+    .tab{min-height:46px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font-weight:850}
+    .tab[aria-selected="true"]{background:var(--primary);color:#001b07}
+    .tab-panel{display:flex;flex-direction:column;gap:14px}
+    .tab-panel[hidden]{display:none}
+    .credits h2{font-size:1.35rem;margin-bottom:6px}
+    .credits h3{font-size:.78rem;letter-spacing:.13em;text-transform:uppercase;color:var(--primary);margin:20px 0 7px}
+    .credits p,.credits li{color:#d8d8d8;line-height:1.55}
+    .credits ul{padding-left:20px;display:grid;gap:6px}
+    .credits a{color:var(--primary);overflow-wrap:anywhere}
+    .signature{margin-top:22px;padding-top:16px;border-top:1px solid var(--border);color:var(--muted)}
+    .signature strong{display:block;color:var(--text);font-size:1.05rem;margin-top:3px}
     .status{display:none;border:1px solid rgba(0,255,65,.4);background:rgba(0,255,65,.07);color:#caffd6;border-radius:12px;padding:12px 14px;line-height:1.45;font-size:.92rem}
     .status.show{display:block}
     .status.error{border-color:rgba(255,92,92,.55);background:rgba(255,92,92,.08);color:#ffd7d7}
@@ -99,6 +111,12 @@
       <div class="badge">AES-256-GCM</div>
     </header>
 
+    <nav class="tabs" role="tablist" aria-label="Áreas do KMZ Secure">
+      <button class="tab" id="tab-messages" type="button" role="tab" aria-selected="true" aria-controls="panel-messages">Mensagens</button>
+      <button class="tab" id="tab-credits" type="button" role="tab" aria-selected="false" aria-controls="panel-credits" tabindex="-1">Créditos</button>
+    </nav>
+
+    <div class="tab-panel" id="panel-messages" role="tabpanel" aria-labelledby="tab-messages">
     <section class="panel" aria-labelledby="key-label">
       <label class="label" id="key-label" for="keyInput">
         <span>Chave da conversa</span>
@@ -139,6 +157,34 @@
         <button class="btn btn-icon" type="button" data-copy="cipherText" aria-label="Copiar código bloqueado">⧉</button>
       </div>
       <p class="hint">Códigos antigos, sem <strong>KMZ2:</strong>, ainda abrem no modo legado — mas eles não tinham senha nem proteção real.</p>
+    </section>
+
+    </div>
+
+    <section class="panel credits tab-panel" id="panel-credits" role="tabpanel" aria-labelledby="tab-credits" hidden>
+      <h2>Créditos</h2>
+      <p><strong>KMZ Secure</strong> é um app da KMZ para bloquear e liberar mensagens com uma chave combinada, funcionando localmente e offline.</p>
+
+      <h3>Criador</h3>
+      <p>Kauã Mazur dos Reis</p>
+
+      <h3>Contato e suporte</h3>
+      <p><a href="mailto:kmzsuportt1@gmail.com">kmzsuportt1@gmail.com</a></p>
+
+      <h3>Tecnologia</h3>
+      <ul>
+        <li>WebCrypto nativa do aparelho/navegador para AES-256-GCM e PBKDF2-HMAC-SHA-256.</li>
+        <li>HTML, CSS e JavaScript locais, sem servidor e sem envio da mensagem ou da chave.</li>
+        <li>Apache Cordova e plugin de compartilhamento quando empacotado para Android.</li>
+      </ul>
+
+      <h3>Licença</h3>
+      <p>© 2026 KMZ · Kauã Mazur dos Reis. Sem uma licença pública separada neste repositório, o código e a identidade do app permanecem reservados ao autor. Componentes de terceiros mantêm suas próprias licenças.</p>
+
+      <h3>Próximo passo</h3>
+      <p>Diário local criptografado: entradas salvas somente no aparelho e protegidas por senha. Ainda em planejamento para uma etapa posterior ao Beta.</p>
+
+      <p class="signature">Assinatura KMZ<strong>Kauã Mazur dos Reis</strong></p>
     </section>
 
     <footer class="footer">
@@ -431,6 +477,26 @@
           } catch (error) {
             if (error && error.name !== 'AbortError') showStatus(error.message || 'Não consegui compartilhar.', true);
           }
+        });
+      });
+
+      const tabs = [$('tab-messages'), $('tab-credits')];
+      function selectTab(tab, focus) {
+        tabs.forEach((item) => {
+          const selected = item === tab;
+          item.setAttribute('aria-selected', String(selected));
+          item.tabIndex = selected ? 0 : -1;
+          $(item.getAttribute('aria-controls')).hidden = !selected;
+        });
+        if (focus) tab.focus();
+      }
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => selectTab(tab, false));
+        tab.addEventListener('keydown', (event) => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          const next = tabs[(index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+          selectTab(next, true);
         });
       });
 

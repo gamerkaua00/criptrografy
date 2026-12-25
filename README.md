@@ -37,4 +37,14 @@ Códigos da primeira versão, sem o prefixo `KMZ2:`, ainda podem ser abertos no 
 
 O build Android roda no GitHub Actions a cada push para `main`/`master` ou manualmente pela aba **Actions**. O APK de debug fica disponível como artefato `KMZ-Secure-v2-debug-apk` na execução do workflow.
 
-Desenvolvido por **Kauã Mazur dos Reis**.
+## Créditos
+
+- **KMZ Secure** — app da KMZ.
+- Criador e assinatura: **Kauã Mazur dos Reis**.
+- Contato e suporte: **kmzsuportt1@gmail.com**.
+- Tecnologia: WebCrypto nativa do aparelho/navegador (AES-256-GCM e PBKDF2-HMAC-SHA-256), HTML/CSS/JavaScript locais e Apache Cordova no empacotamento Android.
+- Licença: © 2026 KMZ · Kauã Mazur dos Reis. Sem uma licença pública separada neste repositório, o código e a identidade do app permanecem reservados ao autor. Componentes de terceiros mantêm suas próprias licenças.
+
+## Próximo passo
+
+Depois do Beta Android, com lançamento alvo em **04/01/2027**, a direção planejada é adicionar um **diário local criptografado**: entradas salvas somente no aparelho e protegidas por senha. Essa função ainda não foi implementada.
