@@ -14,7 +14,7 @@ A v2 mantém a identidade visual e os símbolos KMZ, mas usa criptografia de ver
 - formato versionado com prefixo `KMZ2:`;
 - a mesma frase gera um código diferente a cada bloqueio;
 - chave errada ou qualquer alteração no código faz a liberação falhar;
-- nenhuma chave ou mensagem é salva pelo app;
+- mensagens não são salvas; o diário opcional salva somente o conteúdo já cifrado no aparelho;
 - sem login com credencial fixa no código;
 - sem fontes ou outros recursos externos: o app funciona offline.
 
@@ -45,6 +45,14 @@ O build Android roda no GitHub Actions a cada push para `main`/`master` ou manua
 - Tecnologia: WebCrypto nativa do aparelho/navegador (AES-256-GCM e PBKDF2-HMAC-SHA-256), HTML/CSS/JavaScript locais e Apache Cordova no empacotamento Android.
 - Licença: © 2026 KMZ · Kauã Mazur dos Reis. Sem uma licença pública separada neste repositório, o código e a identidade do app permanecem reservados ao autor. Componentes de terceiros mantêm suas próprias licenças.
 
-## Próximo passo
+## Diário local
 
-Depois do Beta Android, com lançamento alvo em **04/01/2027**, a direção planejada é adicionar um **diário local criptografado**: entradas salvas somente no aparelho e protegidas por senha. Essa função ainda não foi implementada.
+A aba **Diário** guarda entradas somente neste aparelho, cifradas com uma senha própria (AES-256-GCM + PBKDF2). Dá para bloquear, apagar entradas e exportar/importar um backup ainda cifrado. Sem conta, sem servidor e sem recuperação se a senha for esquecida.
+
+## Compartilhar
+
+O código bloqueado pode ser compartilhado pelo menu do aparelho ou enviado ao WhatsApp pelo botão próprio. Nunca envie a chave junto.
+
+## Lançamento
+
+Beta Android alvo em **04/01/2027** e Windows em **18/01/2027**. Build manual no Actions gera APK assinado com a chave KMZ quando os secrets KMZ estão cadastrados neste repositório; push comum gera apenas artefato debug de CI.

@@ -50,14 +50,14 @@
     input:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-dim)}
     .hint{color:var(--muted);font-size:.86rem;line-height:1.45;margin-top:10px}
     .hint strong{color:var(--text)}
-    .controls{display:grid;grid-template-columns:1fr auto auto;gap:9px;margin-top:10px}
+    .controls{display:grid;grid-template-columns:1fr auto auto auto;gap:9px;margin-top:10px}
     .btn{min-height:48px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:12px 14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
     .btn:active{transform:scale(.98)}
     .btn-primary{background:var(--primary);border-color:var(--primary);color:#001b07}
     .btn-outline{background:transparent;border-color:var(--primary);color:var(--primary)}
     .btn-icon{width:52px;padding-inline:0;font-size:1.05rem}
     .btn-small{min-height:48px;padding-inline:12px}
-    .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px;background:rgba(18,18,18,.92);border:1px solid var(--border);border-radius:14px}
+    .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:6px;background:rgba(18,18,18,.92);border:1px solid var(--border);border-radius:14px}
     .tab{min-height:46px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font-weight:850}
     .tab[aria-selected="true"]{background:var(--primary);color:#001b07}
     .tab-panel{display:flex;flex-direction:column;gap:14px}
@@ -69,6 +69,11 @@
     .credits a{color:var(--primary);overflow-wrap:anywhere}
     .signature{margin-top:22px;padding-top:16px;border-top:1px solid var(--border);color:var(--muted)}
     .signature strong{display:block;color:var(--text);font-size:1.05rem;margin-top:3px}
+    .notice{border:1px solid rgba(255,193,7,.45);background:rgba(255,193,7,.07);color:#ffe9a8;border-radius:12px;padding:12px 14px;line-height:1.5;font-size:.92rem}
+    .diary-entry{border:1px solid var(--border);border-radius:12px;padding:13px;background:rgba(0,0,0,.35);display:grid;gap:8px}
+    .diary-entry time{color:var(--primary);font-size:.8rem;font-weight:800}
+    .diary-entry p{white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere}
+    .entry-actions{display:flex;gap:8px;flex-wrap:wrap}
     .status{display:none;border:1px solid rgba(0,255,65,.4);background:rgba(0,255,65,.07);color:#caffd6;border-radius:12px;padding:12px 14px;line-height:1.45;font-size:.92rem}
     .status.show{display:block}
     .status.error{border-color:rgba(255,92,92,.55);background:rgba(255,92,92,.08);color:#ffd7d7}
@@ -113,6 +118,7 @@
 
     <nav class="tabs" role="tablist" aria-label="Áreas do KMZ Secure">
       <button class="tab" id="tab-messages" type="button" role="tab" aria-selected="true" aria-controls="panel-messages">Mensagens</button>
+      <button class="tab" id="tab-diary" type="button" role="tab" aria-selected="false" aria-controls="panel-diary" tabindex="-1">Diário</button>
       <button class="tab" id="tab-credits" type="button" role="tab" aria-selected="false" aria-controls="panel-credits" tabindex="-1">Créditos</button>
     </nav>
 
@@ -130,6 +136,7 @@
       <p class="hint">Quem recebe precisa da <strong>mesma chave</strong>. Combine por um canal separado e não envie a chave junto com a mensagem bloqueada.</p>
     </section>
 
+    <div class="notice"><strong>Sem conta e sem servidor:</strong> tudo fica neste aparelho. Se perder a chave/senha, não há recuperação — nem a KMZ consegue abrir.</div>
     <div class="status" id="status" role="status" aria-live="polite"></div>
 
     <section class="panel" aria-labelledby="plain-label">
@@ -155,11 +162,43 @@
         <button class="btn btn-outline" id="decryptBtn" type="button">⬡ Liberar</button>
         <button class="btn btn-icon" type="button" data-share="cipherText" aria-label="Compartilhar código bloqueado">↗</button>
         <button class="btn btn-icon" type="button" data-copy="cipherText" aria-label="Copiar código bloqueado">⧉</button>
+        <button class="btn btn-small" type="button" id="whatsappCipher">WhatsApp</button>
       </div>
       <p class="hint">Códigos antigos, sem <strong>KMZ2:</strong>, ainda abrem no modo legado — mas eles não tinham senha nem proteção real.</p>
     </section>
 
     </div>
+
+    <section class="tab-panel" id="panel-diary" role="tabpanel" aria-labelledby="tab-diary" hidden>
+      <div class="notice"><strong>Diário local criptografado:</strong> as entradas ficam somente neste aparelho, cifradas com sua senha. Sem conta, sem servidor e sem recuperação se esquecer a senha.</div>
+      <section class="panel">
+        <label class="label" for="diaryPassword"><span>Senha do diário</span><output id="diaryState">bloqueado</output></label>
+        <div class="key-row">
+          <input id="diaryPassword" type="password" autocomplete="off" placeholder="Senha só do diário">
+          <button class="btn btn-small" id="toggleDiaryPassword" type="button">Mostrar</button>
+          <button class="btn btn-small generate" id="unlockDiary" type="button">Desbloquear / criar</button>
+        </div>
+        <p class="hint">Na primeira vez, a senha digitada cria o diário. Depois, só a mesma senha abre.</p>
+        <div class="controls" style="grid-template-columns:1fr 1fr 1fr">
+          <button class="btn" id="lockDiary" type="button">Bloquear</button>
+          <button class="btn" id="exportDiary" type="button">Exportar backup</button>
+          <button class="btn" id="importDiary" type="button">Importar backup</button>
+        </div>
+        <input id="diaryBackupFile" type="file" accept=".kmzsecure,.txt,text/plain" hidden>
+      </section>
+      <div class="status" id="diaryStatus" role="status" aria-live="polite"></div>
+      <section class="panel">
+        <label class="label" for="diaryText"><span>Nova entrada</span><output>salva cifrada</output></label>
+        <textarea id="diaryText" placeholder="Escreva aqui. Ao salvar, o texto é cifrado antes de ficar no aparelho..."></textarea>
+        <div class="controls" style="grid-template-columns:1fr">
+          <button class="btn btn-primary" id="saveDiaryEntry" type="button">Salvar entrada cifrada</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="label"><span>Entradas</span><output id="diaryCount">0</output></div>
+        <div id="diaryEntries" style="display:grid;gap:10px"><p class="hint">Desbloqueie para ver.</p></div>
+      </section>
+    </section>
 
     <section class="panel credits tab-panel" id="panel-credits" role="tabpanel" aria-labelledby="tab-credits" hidden>
       <h2>Créditos</h2>
@@ -182,7 +221,7 @@
       <p>© 2026 KMZ · Kauã Mazur dos Reis. Sem uma licença pública separada neste repositório, o código e a identidade do app permanecem reservados ao autor. Componentes de terceiros mantêm suas próprias licenças.</p>
 
       <h3>Próximo passo</h3>
-      <p>Diário local criptografado: entradas salvas somente no aparelho e protegidas por senha. Ainda em planejamento para uma etapa posterior ao Beta.</p>
+      <p>Diário local criptografado incluído nesta versão: entradas salvas somente no aparelho e protegidas por senha, sem conta e sem servidor.</p>
 
       <p class="signature">Assinatura KMZ<strong>Kauã Mazur dos Reis</strong></p>
     </section>
@@ -345,6 +384,18 @@
       return result;
     }
 
+    const DIARY_STORAGE_KEY = 'kmz-secure-diary-v1';
+    async function encryptDiary(entries, password) {
+      return encryptText(JSON.stringify({ version: 1, entries }), password);
+    }
+    async function decryptDiary(blob, password) {
+      const result = await decryptText(blob, password);
+      if (result.legacy) throw new Error('Backup do diário inválido.');
+      const data = JSON.parse(result.text);
+      if (!data || data.version !== 1 || !Array.isArray(data.entries)) throw new Error('Backup do diário inválido.');
+      return data.entries.filter((entry) => entry && typeof entry.id === 'string' && typeof entry.createdAt === 'string' && typeof entry.text === 'string');
+    }
+
     if (typeof document !== 'undefined') {
       const $ = (id) => document.getElementById(id);
       const keyInput = $('keyInput');
@@ -480,7 +531,7 @@
         });
       });
 
-      const tabs = [$('tab-messages'), $('tab-credits')];
+      const tabs = [$('tab-messages'), $('tab-diary'), $('tab-credits')];
       function selectTab(tab, focus) {
         tabs.forEach((item) => {
           const selected = item === tab;
@@ -499,6 +550,98 @@
           selectTab(next, true);
         });
       });
+
+      $('whatsappCipher').addEventListener('click', () => {
+        const text = cipherText.value.trim();
+        if (!text) { showStatus('Bloqueie uma mensagem primeiro para enviar pelo WhatsApp.', true); return; }
+        window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+      });
+
+      let diaryEntries = null;
+      let diaryPasswordValue = '';
+      const diaryStatus = $('diaryStatus');
+      function showDiaryStatus(message, isError) {
+        diaryStatus.textContent = message;
+        diaryStatus.className = 'status show' + (isError ? ' error' : '');
+      }
+      function renderDiary() {
+        const box = $('diaryEntries');
+        $('diaryCount').textContent = diaryEntries ? String(diaryEntries.length) : '0';
+        $('diaryState').textContent = diaryEntries ? 'desbloqueado' : 'bloqueado';
+        box.innerHTML = '';
+        if (!diaryEntries) { box.innerHTML = '<p class="hint">Desbloqueie para ver.</p>'; return; }
+        if (!diaryEntries.length) { box.innerHTML = '<p class="hint">Nenhuma entrada ainda.</p>'; return; }
+        diaryEntries.forEach((entry) => {
+          const article = document.createElement('article'); article.className = 'diary-entry';
+          const time = document.createElement('time'); time.textContent = new Date(entry.createdAt).toLocaleString('pt-BR');
+          const text = document.createElement('p'); text.textContent = entry.text;
+          const actions = document.createElement('div'); actions.className = 'entry-actions';
+          const del = document.createElement('button'); del.className = 'btn btn-small'; del.type = 'button'; del.textContent = 'Apagar';
+          del.addEventListener('click', async () => {
+            diaryEntries = diaryEntries.filter((item) => item.id !== entry.id);
+            await persistDiary(); renderDiary(); showDiaryStatus('Entrada apagada e diário recifrado.', false);
+          });
+          actions.appendChild(del); article.append(time, text, actions); box.appendChild(article);
+        });
+      }
+      async function persistDiary() {
+        if (!diaryEntries || !diaryPasswordValue) throw new Error('Desbloqueie o diário primeiro.');
+        localStorage.setItem(DIARY_STORAGE_KEY, await encryptDiary(diaryEntries, diaryPasswordValue));
+      }
+      $('toggleDiaryPassword').addEventListener('click', () => {
+        const field = $('diaryPassword'); field.type = field.type === 'password' ? 'text' : 'password'; field.focus();
+      });
+      $('unlockDiary').addEventListener('click', async (event) => {
+        const button = event.currentTarget; button.disabled = true;
+        try {
+          const password = $('diaryPassword').value;
+          if (password.length < 8) throw new Error('Use uma senha do diário com pelo menos 8 caracteres.');
+          const stored = localStorage.getItem(DIARY_STORAGE_KEY);
+          diaryEntries = stored ? await decryptDiary(stored, password) : [];
+          diaryPasswordValue = password;
+          if (!stored) await persistDiary();
+          renderDiary(); showDiaryStatus(stored ? 'Diário desbloqueado.' : 'Diário criado e cifrado neste aparelho.', false);
+        } catch (error) { diaryEntries = null; diaryPasswordValue = ''; renderDiary(); showDiaryStatus(error.message || 'Não consegui abrir o diário.', true); }
+        finally { button.disabled = false; }
+      });
+      $('lockDiary').addEventListener('click', () => {
+        diaryEntries = null; diaryPasswordValue = ''; $('diaryPassword').value = ''; $('diaryText').value = '';
+        renderDiary(); showDiaryStatus('Diário bloqueado e limpo da tela.', false);
+      });
+      $('saveDiaryEntry').addEventListener('click', async (event) => {
+        const button = event.currentTarget; button.disabled = true;
+        try {
+          if (!diaryEntries) throw new Error('Desbloqueie o diário primeiro.');
+          const text = $('diaryText').value.trim();
+          if (!text) throw new Error('Escreva a entrada primeiro.');
+          diaryEntries.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), createdAt: new Date().toISOString(), text });
+          await persistDiary(); $('diaryText').value = ''; renderDiary();
+          showDiaryStatus('Entrada salva cifrada neste aparelho.', false);
+        } catch (error) { showDiaryStatus(error.message || 'Não consegui salvar.', true); }
+        finally { button.disabled = false; }
+      });
+      $('exportDiary').addEventListener('click', () => {
+        const stored = localStorage.getItem(DIARY_STORAGE_KEY);
+        if (!stored) { showDiaryStatus('Ainda não há diário para exportar.', true); return; }
+        const blob = new Blob([stored], { type: 'text/plain;charset=utf-8' });
+        const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'kmz-secure-diario.kmzsecure'; link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        showDiaryStatus('Backup cifrado exportado. Ele só abre com a senha do diário.', false);
+      });
+      $('importDiary').addEventListener('click', () => $('diaryBackupFile').click());
+      $('diaryBackupFile').addEventListener('change', async (event) => {
+        const file = event.target.files && event.target.files[0]; if (!file) return;
+        try {
+          const password = $('diaryPassword').value;
+          if (!password) throw new Error('Digite a senha do backup antes de importar.');
+          const blob = (await file.text()).trim();
+          diaryEntries = await decryptDiary(blob, password); diaryPasswordValue = password;
+          localStorage.setItem(DIARY_STORAGE_KEY, blob); renderDiary();
+          showDiaryStatus('Backup importado e desbloqueado.', false);
+        } catch (error) { showDiaryStatus(error.message || 'Backup inválido ou senha errada.', true); }
+        finally { event.target.value = ''; }
+      });
+      renderDiary();
 
       $('clearAll').addEventListener('click', () => {
         keyInput.value = '';
@@ -521,7 +664,7 @@
     }
 
     if (typeof module !== 'undefined' && module.exports) {
-      module.exports = { encryptText, decryptText, legacyDecode, generatePassphrase, KMZ_PREFIX };
+      module.exports = { encryptText, decryptText, legacyDecode, generatePassphrase, encryptDiary, decryptDiary, KMZ_PREFIX };
     }
   </script>
 </body>
