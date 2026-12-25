@@ -1,6 +1,6 @@
 # KMZ Secure Protocol
 
-App Android (Cordova) para bloquear e liberar mensagens com uma chave combinada entre as pessoas da conversa.
+App Android (Cordova): bloco de notas com criptografia (notas locais protegidas por senha) e mensagens bloqueadas com uma chave combinada entre as pessoas da conversa.
 
 ## O que mudou na v2
 
@@ -14,7 +14,7 @@ A v2 mantém a identidade visual e os símbolos KMZ, mas usa criptografia de ver
 - formato versionado com prefixo `KMZ2:`;
 - a mesma frase gera um código diferente a cada bloqueio;
 - chave errada ou qualquer alteração no código faz a liberação falhar;
-- mensagens não são salvas; o diário opcional salva somente o conteúdo já cifrado no aparelho;
+- mensagens não são salvas; o bloco de notas salva somente o conteúdo já cifrado no aparelho;
 - sem login com credencial fixa no código;
 - sem fontes ou outros recursos externos: o app funciona offline.
 
@@ -45,9 +45,9 @@ O build Android roda no GitHub Actions a cada push para `main`/`master` ou manua
 - Tecnologia: WebCrypto nativa do aparelho/navegador (AES-256-GCM e PBKDF2-HMAC-SHA-256), HTML/CSS/JavaScript locais e Apache Cordova no empacotamento Android.
 - Licença: © 2026 KMZ · Kauã Mazur dos Reis. Sem uma licença pública separada neste repositório, o código e a identidade do app permanecem reservados ao autor. Componentes de terceiros mantêm suas próprias licenças.
 
-## Diário local
+## Bloco de notas local
 
-A aba **Diário** guarda entradas somente neste aparelho, cifradas com uma senha própria (AES-256-GCM + PBKDF2). Dá para bloquear, apagar entradas e exportar/importar um backup ainda cifrado. Sem conta, sem servidor e sem recuperação se a senha for esquecida.
+A aba **Bloco de notas** guarda notas somente neste aparelho, cifradas com uma senha própria (AES-256-GCM + PBKDF2), com editor em tela cheia: ao salvar e fechar, o bloco bloqueia e só reabre com a senha. Dá para bloquear, apagar notas e exportar/importar um backup ainda cifrado (importar pede confirmação antes de substituir o atual). Sem conta, sem servidor e sem recuperação se a senha for esquecida.
 
 ## Compartilhar
 
