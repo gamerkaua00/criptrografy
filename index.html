@@ -79,10 +79,14 @@
     .status.error{border-color:rgba(255,92,92,.55);background:rgba(255,92,92,.08);color:#ffd7d7}
     .footer{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#6f6f6f;font-size:.78rem;padding:2px}
     .link-btn{background:none;border:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:8px 2px}
-    #splash{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:opacity .45s ease}
-    #splash.hide{opacity:0;pointer-events:none}
-    .splash-logo{color:var(--primary);font-size:3.4rem;font-weight:950;letter-spacing:.18em;text-shadow:0 0 28px var(--primary-dim)}
-    .splash-sub{color:var(--muted);font-size:.78rem;letter-spacing:.34em}
+    /* Editor do diário: aba sobreposta em tela cheia para escrita longa */
+    #diaryEditor{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));gap:12px}
+    #diaryEditor[hidden]{display:none}
+    .editor-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .editor-head h2{font-size:1.05rem;letter-spacing:.06em}
+    .editor-head output{color:var(--muted);font-size:.82rem}
+    #diaryEditorText{flex:1;min-height:0;resize:none;font-family:inherit;font-size:16px;line-height:1.65;padding:16px}
+    .editor-actions{display:grid;grid-template-columns:1fr auto;gap:9px}
     #toast{position:fixed;left:50%;bottom:24px;z-index:30;transform:translate(-50%,160%);max-width:calc(100vw - 28px);background:var(--primary);color:#001b07;border-radius:999px;padding:13px 18px;font-weight:850;box-shadow:0 12px 35px rgba(0,0,0,.45);transition:transform .35s ease;text-align:center}
     #toast.show{transform:translate(-50%,0)}
     @media (max-width:560px){
@@ -99,11 +103,6 @@
   </style>
 </head>
 <body>
-  <div id="splash" aria-hidden="true">
-    <div class="splash-logo">KMZ</div>
-    <div class="splash-sub">SECURE SYSTEM</div>
-  </div>
-
   <main class="app">
     <header class="header">
       <div class="brand">
@@ -188,10 +187,10 @@
       </section>
       <div class="status" id="diaryStatus" role="status" aria-live="polite"></div>
       <section class="panel">
-        <label class="label" for="diaryText"><span>Nova entrada</span><output>salva cifrada</output></label>
-        <textarea id="diaryText" placeholder="Escreva aqui. Ao salvar, o texto é cifrado antes de ficar no aparelho..."></textarea>
-        <div class="controls" style="grid-template-columns:1fr">
-          <button class="btn btn-primary" id="saveDiaryEntry" type="button">Salvar entrada cifrada</button>
+        <div class="label"><span>Escrever</span><output>editor em tela cheia</output></div>
+        <p class="hint" style="margin:0 0 10px">A escrita abre numa aba sobreposta em tela cheia, com espaço de sobra para texto longo. Ao fechar, salva cifrado e bloqueia: para abrir de novo, só com a senha do diário.</p>
+        <div class="controls" style="grid-template-columns:1fr;margin-top:0">
+          <button class="btn btn-primary" id="newDiaryEntry" type="button">✎ Nova entrada em tela cheia</button>
         </div>
       </section>
       <section class="panel">
@@ -231,6 +230,18 @@
       <button class="link-btn" id="clearAll" type="button">Limpar tudo</button>
     </footer>
   </main>
+
+  <section id="diaryEditor" hidden role="dialog" aria-modal="true" aria-labelledby="diaryEditorTitle">
+    <div class="editor-head">
+      <h2 id="diaryEditorTitle">Nova entrada</h2>
+      <output id="diaryEditorCount">0 caracteres</output>
+    </div>
+    <textarea id="diaryEditorText" placeholder="Escreva com calma, sem pressa de espaço. Ao fechar, o texto é cifrado antes de ficar no aparelho e o diário bloqueia."></textarea>
+    <div class="editor-actions">
+      <button class="btn btn-primary" id="closeDiaryEditor" type="button">Salvar cifrado e fechar</button>
+      <button class="btn" id="discardDiaryEditor" type="button">Descartar</button>
+    </div>
+  </section>
 
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="cordova.js"></script>
@@ -576,6 +587,9 @@
           const time = document.createElement('time'); time.textContent = new Date(entry.createdAt).toLocaleString('pt-BR');
           const text = document.createElement('p'); text.textContent = entry.text;
           const actions = document.createElement('div'); actions.className = 'entry-actions';
+          const open = document.createElement('button'); open.className = 'btn btn-small btn-outline'; open.type = 'button'; open.textContent = 'Abrir em tela cheia';
+          open.addEventListener('click', () => openDiaryEditor(entry));
+          actions.appendChild(open);
           const del = document.createElement('button'); del.className = 'btn btn-small'; del.type = 'button'; del.textContent = 'Apagar';
           del.addEventListener('click', async () => {
             diaryEntries = diaryEntries.filter((item) => item.id !== entry.id);
@@ -605,20 +619,57 @@
         finally { button.disabled = false; }
       });
       $('lockDiary').addEventListener('click', () => {
-        diaryEntries = null; diaryPasswordValue = ''; $('diaryPassword').value = ''; $('diaryText').value = '';
+        diaryEntries = null; diaryPasswordValue = ''; $('diaryPassword').value = ''; closeEditorOverlay();
         renderDiary(); showDiaryStatus('Diário bloqueado e limpo da tela.', false);
       });
-      $('saveDiaryEntry').addEventListener('click', async (event) => {
+      // Editor sobreposto em tela cheia: fechar salva cifrado e bloqueia o diário.
+      // Reabrir (nova entrada ou entrada existente) exige desbloquear com a senha.
+      let editingEntryId = null;
+      function updateEditorCount() { $('diaryEditorCount').textContent = $('diaryEditorText').value.length + ' caracteres'; }
+      function openDiaryEditor(entry) {
+        if (!diaryEntries) { showDiaryStatus('Desbloqueie o diário primeiro.', true); return; }
+        editingEntryId = entry ? entry.id : null;
+        $('diaryEditorTitle').textContent = entry ? 'Entrada · ' + new Date(entry.createdAt).toLocaleString('pt-BR') : 'Nova entrada';
+        $('diaryEditorText').value = entry ? entry.text : '';
+        $('diaryEditor').hidden = false;
+        document.body.style.overflow = 'hidden';
+        updateEditorCount();
+        setTimeout(() => $('diaryEditorText').focus(), 60);
+      }
+      function closeEditorOverlay() {
+        $('diaryEditor').hidden = true;
+        $('diaryEditorText').value = '';
+        editingEntryId = null;
+        document.body.style.overflow = '';
+      }
+      function lockDiaryAfterEditor(message) {
+        closeEditorOverlay();
+        diaryEntries = null; diaryPasswordValue = ''; $('diaryPassword').value = '';
+        renderDiary(); showDiaryStatus(message, false);
+      }
+      $('diaryEditorText').addEventListener('input', updateEditorCount);
+      $('newDiaryEntry').addEventListener('click', () => openDiaryEditor(null));
+      $('closeDiaryEditor').addEventListener('click', async (event) => {
         const button = event.currentTarget; button.disabled = true;
         try {
           if (!diaryEntries) throw new Error('Desbloqueie o diário primeiro.');
-          const text = $('diaryText').value.trim();
-          if (!text) throw new Error('Escreva a entrada primeiro.');
-          diaryEntries.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), createdAt: new Date().toISOString(), text });
-          await persistDiary(); $('diaryText').value = ''; renderDiary();
-          showDiaryStatus('Entrada salva cifrada neste aparelho.', false);
-        } catch (error) { showDiaryStatus(error.message || 'Não consegui salvar.', true); }
+          const text = $('diaryEditorText').value.trim();
+          if (!text) throw new Error('Escreva a entrada primeiro, ou toque em Descartar.');
+          if (editingEntryId) {
+            const entry = diaryEntries.find((item) => item.id === editingEntryId);
+            if (entry) { entry.text = text; entry.updatedAt = new Date().toISOString(); }
+          } else {
+            diaryEntries.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), createdAt: new Date().toISOString(), text });
+          }
+          await persistDiary();
+          lockDiaryAfterEditor('Entrada salva cifrada e diário bloqueado. Para abrir de novo, desbloqueie com a senha.');
+          showToast('Salvo cifrado e bloqueado.');
+        } catch (error) { showDiaryStatus(error.message || 'Não consegui salvar.', true); if ($('diaryEditor').hidden) return; alert(error.message || 'Não consegui salvar.'); }
         finally { button.disabled = false; }
+      });
+      $('discardDiaryEditor').addEventListener('click', () => {
+        if ($('diaryEditorText').value.trim() && !confirm('Descartar o texto escrito sem salvar?')) return;
+        lockDiaryAfterEditor('Editor fechado sem salvar e diário bloqueado. Para abrir de novo, desbloqueie com a senha.');
       });
       $('exportDiary').addEventListener('click', () => {
         const stored = localStorage.getItem(DIARY_STORAGE_KEY);
@@ -656,7 +707,6 @@
       updateCounts();
 
       window.addEventListener('load', () => {
-        setTimeout(() => $('splash').classList.add('hide'), 650);
         if (!window.crypto || !window.crypto.subtle) {
           showStatus('Aviso: este WebView não liberou WebCrypto. O modo legado abre, mas bloquear/liberar KMZ2 pode falhar neste aparelho.', true);
         }
